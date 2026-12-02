@@ -30,6 +30,10 @@ public class User extends DbObject<User> {
 
     public User() {
     }
+    public User(String username, String password) {
+        this.username = username;
+        this.password = BCrypt.hashpw(password, BCrypt.gensalt(10));
+    }
 
     @Override
     public User fromCsv(String file, String id) {
@@ -89,4 +93,7 @@ public class User extends DbObject<User> {
         return password;
     }
 
+    public void setPassword(String password) {
+        this.password = BCrypt.hashpw(password, BCrypt.gensalt(10));
+    }
 }

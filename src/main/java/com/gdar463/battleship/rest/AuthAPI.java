@@ -46,7 +46,18 @@ public class AuthAPI {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response signup(JsonObject body) {
-        return Response.accepted().build();
+        String username = body.getString("username");
+        String password = body.getString("password");
+        if (username == null || password == null) {
+            return Response.status(400).build();
+        }
+        if (Database.INSTANCE.get(BucketType.USER, username) != null) {
+            return Response.status(400).build();
+        }
+        User user = new User(username, password);
+        String jwt = user.createJWT();
+        return Response.ok("{\"accessToken\":\"" + jwt + "\"}")
+                .build();
     }
 
     /**
@@ -58,6 +69,20 @@ public class AuthAPI {
     @POST
     @Path("/change-password")
     @Consumes(MediaType.APPLICATION_JSON)
-    public void changePassword(@Context HttpHeaders headers, String body) {
+    public Response changePassword(@Context HttpHeaders headers, JsonObject body) {
+        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
+        User user = User.verifyJWT(jwt);
+        if (user == null) {
+            return Response.status(401).build();
+        }
+        String old_password = body.getString("old_password");
+        String new_password = body.getString("new_password");
+        if (old_password == null || new_password == null) {
+            return Response.status(400).build();
+        }
+        if (!user.verifyPassword(old_password)) {
+            return Response.status(401).build();
+        }
+        return Response.ok().build();
     }
 }
