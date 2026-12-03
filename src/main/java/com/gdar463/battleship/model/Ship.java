@@ -28,4 +28,8 @@ public class Ship {
         }
         return true;
     }
+
+    public List<Cell> getCells() {
+        return cells;
+    }
 }

@@ -16,4 +16,9 @@ public class DbEntry<T extends DbObject<?>> {
     public T getObj() {
         return obj;
     }
+
+    @SuppressWarnings("unchecked")
+    public void setObj(DbObject<?> obj) {
+        this.obj = (T) obj;
+    }
 }

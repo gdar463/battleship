@@ -2,6 +2,7 @@ package com.gdar463.battleship.database;
 
 import java.nio.file.*;
 import java.util.*;
+import java.util.function.Function;
 
 public class Database {
     public static Database INSTANCE = new Database();
@@ -37,6 +38,18 @@ public class Database {
                 }
             }
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T extends DbObject<?>> List<T> select(BucketType bucket, Function<T, Boolean> filter) {
+        ArrayList<DbEntry<?>> curr = cache.get(bucket);
+        ArrayList<T> out = new ArrayList<>();
+        for (DbEntry<?> entry : curr) {
+            if (filter.apply((T) entry.getObj())) {
+                out.add((T) entry.getObj());
+            }
+        }
+        return out;
     }
 
     public Object get(BucketType bucket, String id) {
@@ -76,7 +89,17 @@ public class Database {
         Path state_file = db.resolve(bucket.getPath()).resolve(STATE_PATH);
         StringBuilder sb = new StringBuilder();
         sb.append(curr.size()).append("\n");
+        boolean toCreate = true;
         for (DbEntry<?> obj : curr) {
+            if (Objects.equals(obj.getId(), id)) {
+                obj.setObj(object);
+                toCreate = false;
+            }
+            sb.append(obj.getId()).append("\n");
+        }
+        if (toCreate) {
+            DbEntry<?> obj = new DbEntry<>(id, object);
+            curr.add(obj);
             sb.append(obj.getId()).append("\n");
         }
         try {

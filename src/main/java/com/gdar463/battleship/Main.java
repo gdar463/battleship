@@ -1,12 +1,5 @@
 package com.gdar463.battleship;
 
-import com.gdar463.battleship.logging.Logger;
-import com.gdar463.battleship.model.Field;
-import com.gdar463.battleship.service.CellSunker;
-import com.gdar463.battleship.service.FieldPrinter;
-
-import java.util.Scanner;
-
 public class Main {
     public static void main(String[] args) {
 //        try {

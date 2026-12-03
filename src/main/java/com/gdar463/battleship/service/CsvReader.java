@@ -15,17 +15,19 @@ import java.util.Scanner;
 public class CsvReader {
     /**
      * Legge il campo di battaglia in formato csv e ritorna il campo di battaglia
+     *
      * @param contents campo di battaglia in formato csv
      * @return la matrice rappresentante del campo di battaglia
      */
     public static List<Cell[]> readCsv(String[] contents) {
         ArrayList<Cell[]> matrix = new ArrayList<>();
 
-        for (String entire_row: contents) {
+        for (int i = 0; i < contents.length; i++) {
+            String entire_row = contents[i];
             String[] row = entire_row.split(",");
             Cell[] rowCells = new Cell[row.length];
-            for (int i = 0; i < row.length; i++) {
-                rowCells[i] = new Cell(row[i]);
+            for (int j = 0; j < row.length; j++) {
+                rowCells[j] = new Cell(j, i, row[j]);
             }
             matrix.add(rowCells);
         }

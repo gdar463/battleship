@@ -3,9 +3,8 @@ package com.gdar463.battleship.rest;
 import com.gdar463.battleship.database.BucketType;
 import com.gdar463.battleship.database.Database;
 import com.gdar463.battleship.model.*;
-import jakarta.json.Json;
-import jakarta.json.JsonObject;
-import jakarta.json.JsonWriter;
+import com.gdar463.battleship.service.CellSunker;
+import jakarta.json.*;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -16,16 +15,57 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.*;
 
 import java.io.StringWriter;
+import java.util.List;
 import java.util.UUID;
 
 @Path("/game")
 public class GameAPI {
     /**
+     * Lista partite del giocatore.
+     *
+     * @param headers http headers, per token
+     * @return stato del nuovo gioco (id, stadio, turno) in formato JSON
+     */
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response listGames(@Context HttpHeaders headers) {
+        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
+        User user = User.verifyJWT(jwt);
+        if (user == null) {
+            return Response.status(401).build();
+        }
+        List<Game> games = Database.INSTANCE.select(BucketType.GAME, (Game obj) -> {
+            if (obj instanceof Game game) {
+                return game.getPlayer1() == user || game.getPlayer2() == user;
+            }
+            return false;
+        });
+
+        JsonArrayBuilder out = Json.createArrayBuilder();
+        for (Game game : games) {
+            boolean isPlayer1 = game.getPlayer1() == user;
+            boolean isYourTurn = (isPlayer1 && game.getTurn() == GameTurn.PLAYER_1) ||
+                    (!isPlayer1 && game.getTurn() == GameTurn.PLAYER_2);
+            JsonObject currJson = Json.createObjectBuilder()
+                    .add("id", game.getId())
+                    .add("status", game.getStatus().name())
+                    .add("turn", isYourTurn ? "YOURS" : "THEIRS")
+                    .build();
+            out.add(currJson);
+        }
+        StringWriter jsonOut = new StringWriter();
+        JsonWriter writer = Json.createWriter(jsonOut);
+        writer.writeObject(out.build().asJsonObject());
+        writer.close();
+        return Response.ok().build();
+    }
+
+    /**
      * Crea una nuova partita con un altro giocatore.
      *
      * @param headers http headers, per token
      * @param body    contiene opponent, x, y
-     * @return stato del nuovo gioco (id, stadio, turno, celle) in formato JSON
+     * @return stato del nuovo gioco (id, stadio, turno) in formato JSON
      */
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
@@ -52,7 +92,16 @@ public class GameAPI {
         String id = Database.INSTANCE.createOrUpdate(BucketType.GAME, out, UUID.randomUUID().toString());
         out.setId(id);
 
-        return Response.status(201).build();
+        JsonObject gameState = Json.createObjectBuilder()
+                .add("id", id)
+                .add("status", GameStatus.PREPARAZIONE.name())
+                .add("turn", "YOURS")
+                .build();
+        StringWriter jsonOut = new StringWriter();
+        JsonWriter writer = Json.createWriter(jsonOut);
+        writer.writeObject(gameState);
+        writer.close();
+        return Response.ok(jsonOut).build();
     }
 
     /**
@@ -128,13 +177,20 @@ public class GameAPI {
         if (!isYourTurn) {
             return Response.status(400).build();
         }
-
-
-        if (!isPlayer1) {
+        if (isPlayer1) {
+            if (!game.getField1().setShips(body.asJsonArray())) {
+                return Response.status(400).build();
+            }
+            game.switchTurn();
+        } else {
+            if (!game.getField2().setShips(body.asJsonArray())) {
+                return Response.status(400).build();
+            }
+            game.switchTurn();
             game.nextStep();
         }
         Database.INSTANCE.createOrUpdate(BucketType.GAME, game, id);
-        return Response.ok().build();
+        return Response.noContent().build();
     }
 
     /**
@@ -142,13 +198,34 @@ public class GameAPI {
      *
      * @param headers http headers, per token
      * @param id      id del gioco richiesto
-     * @return contiene lista di navi come oggetti con "cells" (lista di celle con coordinata e stato)
+     * @return contiene lista di navi come oggetti con "cell", "length", "direction" ("right"/"down")
      */
     @GET
     @Path("/{id}/ships")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getShips(@Context HttpHeaders headers, @PathParam("id") String id) {
-        return "{}";
+        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
+        User user = User.verifyJWT(jwt);
+        if (user == null) {
+            return Response.status(401).build();
+        }
+        Game game = (Game) Database.INSTANCE.get(BucketType.GAME, id);
+        if (game == null) {
+            return Response.status(404).build();
+        }
+        if (game.getPlayer1() != user || game.getPlayer2() != user) {
+            return Response.status(404).build();
+        }
+        boolean isPlayer1 = game.getPlayer1() == user;
+        StringWriter out = new StringWriter();
+        JsonWriter writer = Json.createWriter(out);
+        if (isPlayer1) {
+            writer.writeObject(game.getField1().getShipsAsJson().asJsonObject());
+        } else {
+            writer.writeObject(game.getField2().getShipsAsJson().asJsonObject());
+        }
+        writer.close();
+        return Response.ok().build();
     }
 
     /**
@@ -162,7 +239,30 @@ public class GameAPI {
     @Path("/{id}/cells")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getCells(@Context HttpHeaders headers, @PathParam("id") String id) {
-        return "{}";
+        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
+        User user = User.verifyJWT(jwt);
+        if (user == null) {
+            return Response.status(401).build();
+        }
+        Game game = (Game) Database.INSTANCE.get(BucketType.GAME, id);
+        if (game == null) {
+            return Response.status(404).build();
+        }
+        if (game.getPlayer1() != user || game.getPlayer2() != user) {
+            return Response.status(404).build();
+        }
+        boolean isPlayer1 = game.getPlayer1() == user;
+        JsonArray field1 = game.getField1().getCellsAsJson(!isPlayer1);
+        JsonArray field2 = game.getField1().getCellsAsJson(isPlayer1);
+        JsonObject jsonOut = Json.createObjectBuilder()
+                .add("yours", isPlayer1 ? field1 : field2)
+                .add("theirs", isPlayer1 ? field2 : field1)
+                .build();
+        StringWriter out = new StringWriter();
+        JsonWriter writer = Json.createWriter(out);
+        writer.write(jsonOut);
+        writer.close();
+        return Response.ok(out).build();
     }
 
     /**
@@ -173,12 +273,56 @@ public class GameAPI {
      * @param headers http headers, per token
      * @param id      id del gioco richiesto
      * @param cell    coordinata della cella richiesta
-     * @return contiene "status" (del gioco) e "result" ("colpito"/"mancato")
+     * @return contiene "status", "turno", "result" ("hit"/"sunk"/"all_down"/"missed"/"invalid")
      */
     @POST
     @Path("/{id}/play")
     @Produces(MediaType.APPLICATION_JSON)
     public Response playMove(@Context HttpHeaders headers, @PathParam("id") String id, @QueryParam("cell") String cell) {
-        return "{}";
+        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
+        User user = User.verifyJWT(jwt);
+        if (user == null) {
+            return Response.status(401).build();
+        }
+        Game game = (Game) Database.INSTANCE.get(BucketType.GAME, id);
+        if (game == null) {
+            return Response.status(404).build();
+        }
+        if (game.getPlayer1() != user || game.getPlayer2() != user) {
+            return Response.status(404).build();
+        }
+        boolean isPlayer1 = game.getPlayer1() == user;
+        boolean isYourTurn = (isPlayer1 && game.getTurn() == GameTurn.PLAYER_1) ||
+                (!isPlayer1 && game.getTurn() == GameTurn.PLAYER_2);
+        if (!isYourTurn) {
+            return Response.status(400).build();
+        }
+        int x = cell.charAt(0) - 'A';
+        int y = Integer.parseInt(cell.substring(1)) - 1;
+        CellSunker.Outcome outcome = CellSunker.sunkCell(isPlayer1 ? game.getField2() : game.getField1(), x, y);
+        String result = "INVALID";
+        if (outcome != CellSunker.Outcome.INVALIDO) {
+            game.switchTurn();
+            isYourTurn = false;
+            switch (outcome) {
+                case COLPITO -> result = "HIT";
+                case AFFONDATO -> result = "SUNK";
+                case FINITO -> {
+                    result = "ALL_DOWN";
+                    game.nextStep();
+                }
+                case MANCATO -> result = "MISSED";
+            }
+        }
+        JsonObject jsonOut = Json.createObjectBuilder()
+                .add("status", game.getStatus().name())
+                .add("turn", isYourTurn ? "YOURS" : "THEIRS")
+                .add("result", result)
+                .build();
+        StringWriter out = new StringWriter();
+        JsonWriter writer = Json.createWriter(out);
+        writer.write(jsonOut);
+        writer.close();
+        return Response.ok().build();
     }
 }
