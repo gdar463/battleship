@@ -18,11 +18,13 @@ import java.io.StringReader;
 import java.io.StringWriter;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Base64;
+import java.util.Objects;
 
 /**
  * Rappresenta l'utente e giocatore
  */
-public class User extends DbObject<User> {
+public class User extends DbObject {
     private static final Algorithm JWT_ALGO = Algorithm.HMAC256("supersecretkey"); // TODO: leggere da file locale
     private static final String JWT_ISSUER = "com.gdar463.battleship";
     String username;
@@ -35,11 +37,10 @@ public class User extends DbObject<User> {
         this.password = BCrypt.hashpw(password, BCrypt.gensalt(10));
     }
 
-    @Override
-    public User fromCsv(String file, String id) {
-        this.id = id;
-        String[] parts = file.split(",");
+    public static User fromCsv(String file, String id) {
         User out = new User();
+        out.id = id;
+        String[] parts = file.split(",");
         out.username = parts[0];
         out.password = parts[1];
         return out;
@@ -60,7 +61,7 @@ public class User extends DbObject<User> {
         writer.close();
         return JWT.create()
                 .withIssuer(JWT_ISSUER)
-                .withExpiresAt(Instant.now().plus(7, ChronoUnit.DAYS))
+                .withExpiresAt(Instant.now().plus(4, ChronoUnit.HOURS))
                 .withPayload(out.toString())
                 .sign(JWT_ALGO);
     }
@@ -70,7 +71,9 @@ public class User extends DbObject<User> {
                 .withIssuer(JWT_ISSUER)
                 .build();
         DecodedJWT decoded = verifier.verify(jwt);
-        JsonReader jsonReader = Json.createReader(new StringReader(decoded.getPayload()));
+        String payloadb64 = decoded.getPayload();
+        String payload = new String(Base64.getDecoder().decode(payloadb64));
+        JsonReader jsonReader = Json.createReader(new StringReader(payload));
         JsonObject obj = jsonReader.readObject();
         jsonReader.close();
         String username = obj.getString("username");
@@ -95,5 +98,10 @@ public class User extends DbObject<User> {
 
     public void setPassword(String password) {
         this.password = BCrypt.hashpw(password, BCrypt.gensalt(10));
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof User rhs && Objects.equals(rhs.username, this.username);
     }
 }

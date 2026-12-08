@@ -11,37 +11,35 @@ import java.util.List;
 /**
  * Rappresenta una partita
  */
-public class Game extends DbObject<Game> {
-    // Teoricamente univoco per le partite
+public class Game extends DbObject {
     Field field1, field2;
     User player1, player2;
-    GameTurn turn;
-    GameStatus status;
+    GameTurn turn = GameTurn.PLAYER_1;
+    GameStatus status = GameStatus.PREPARAZIONE;
 
     public Game() {
     }
 
-    @Override
-    public Game fromCsv(String file, String id) {
-        this.id = id;
+    public static Game fromCsv(String file, String id) {
+        Game out = new Game();
+        out.id = id;
         String[] lines = file.split("\n");
         String[] parts = lines[0].split(",");
 
-        Game out = new Game();
-        out.player1 = (User) Database.INSTANCE.get(BucketType.USER, parts[0]);
-        out.player2 = (User) Database.INSTANCE.get(BucketType.USER, parts[1]);
-        out.turn = GameTurn.valueOf(parts[6]);
-        out.status = GameStatus.valueOf(parts[7]);
+        out.player1 = (User) Database.INSTANCE.get(BucketType.USER, parts[0].strip());
+        out.player2 = (User) Database.INSTANCE.get(BucketType.USER, parts[1].strip());
+        out.turn = GameTurn.valueOf(parts[6].strip());
+        out.status = GameStatus.valueOf(parts[7].strip());
 
-        out.field1 = new Field(Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+        out.field1 = new Field(Integer.parseInt(parts[2].strip()), Integer.parseInt(parts[3].strip()));
         String[] field1_s = new String[out.field1.getY()];
-        System.arraycopy(lines, 1, field1_s, 0, out.field1.getY() - 1);
+        System.arraycopy(lines, 1, field1_s, 0, out.field1.getY());
         out.field1.setCells(CsvReader.readCsv(field1_s));
         out.field1.setShips(ShipDetector.getShips(out.field1.getCells()));
 
-        out.field2 = new Field(Integer.parseInt(parts[4]), Integer.parseInt(parts[5]));
+        out.field2 = new Field(Integer.parseInt(parts[4].strip()), Integer.parseInt(parts[5].strip()));
         String[] field2_s = new String[out.field2.getY()];
-        System.arraycopy(lines, out.field1.getY() + 1, field2_s, 0, out.field2.getY() - 1);
+        System.arraycopy(lines, out.field1.getY() + 1, field2_s, 0, out.field2.getY());
         out.field2.setCells(CsvReader.readCsv(field2_s));
         out.field2.setShips(ShipDetector.getShips(out.field2.getCells()));
         return out;
@@ -50,8 +48,6 @@ public class Game extends DbObject<Game> {
     @Override
     public String toCsv() {
         StringBuilder out = new StringBuilder();
-        out.append(this.id);
-        out.append(",");
         out.append(this.player1.getId());
         out.append(",");
         out.append(this.player2.getId());
@@ -70,19 +66,25 @@ public class Game extends DbObject<Game> {
         out.append("\n");
         List<Cell[]> field1_c = this.field1.getCells();
         for (int i = 0; i < this.field1.getY(); i++) {
-            for (int j = 0; j < this.field1.getX(); i++) {
+            for (int j = 0; j < this.field1.getX(); j++) {
                 out.append(field1_c.get(i)[j].getLetter());
-                out.append(",");
+                if (j + 1 != this.field1.getX()) {
+                    out.append(",");
+                }
             }
             out.append("\n");
         }
         List<Cell[]> field2_c = this.field2.getCells();
         for (int i = 0; i < this.field2.getY(); i++) {
-            for (int j = 0; j < this.field2.getX(); i++) {
+            for (int j = 0; j < this.field2.getX(); j++) {
                 out.append(field2_c.get(i)[j].getLetter());
-                out.append(",");
+                if (j + 1 != this.field2.getX()) {
+                    out.append(",");
+                }
             }
-            out.append("\n");
+            if (i + 1 != this.field2.getY()) {
+                out.append("\n");
+            }
         }
         return out.toString();
     }
@@ -128,25 +130,23 @@ public class Game extends DbObject<Game> {
         return turn;
     }
 
-    public GameTurn switchTurn() {
+    public void switchTurn() {
         if (turn == GameTurn.PLAYER_1) {
             turn = GameTurn.PLAYER_2;
         } else {
             turn = GameTurn.PLAYER_1;
         }
-        return turn;
     }
 
     public GameStatus getStatus() {
         return status;
     }
 
-    public GameStatus nextStep() {
+    public void nextStep() {
         if (status == GameStatus.PREPARAZIONE) {
             status = GameStatus.IN_PARTITA;
         } else {
             status = GameStatus.FINITA;
         }
-        return status;
     }
 }

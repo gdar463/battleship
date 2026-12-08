@@ -8,10 +8,9 @@ public enum BucketType {
     GAME("game", Game.class);
 
     private final String path;
-    private final Class<? extends DbObject<?>> clazz;
-    private int nextId = 0;
+    private final Class<? extends DbObject> clazz;
 
-    BucketType(String path, Class<? extends DbObject<?>> clazz) {
+    BucketType(String path, Class<? extends DbObject> clazz) {
         this.path = path;
         this.clazz = clazz;
     }
@@ -19,14 +18,5 @@ public enum BucketType {
     public String getPath() {
         return path;
     }
-    public Class<? extends DbObject<?>> getClazz()  { return clazz;}
-    public int getNextId() {
-        return nextId;
-    }
-    public void setNextId(int nextId) {
-        this.nextId = nextId;
-    }
-    public void increaseId() {
-        this.nextId++;
-    }
+    public Class<? extends DbObject> getClazz()  { return clazz;}
 }

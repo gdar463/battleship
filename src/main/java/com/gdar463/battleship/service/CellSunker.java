@@ -1,6 +1,5 @@
 package com.gdar463.battleship.service;
 
-import com.gdar463.battleship.logging.Logger;
 import com.gdar463.battleship.model.Cell;
 import com.gdar463.battleship.model.CellType;
 import com.gdar463.battleship.model.Field;
@@ -40,15 +39,22 @@ public class CellSunker {
         } else if (cell.getType() == CellType.NAVE) {
             cell.setType(CellType.COLPITA);
 
-            // Controllo se la nave è stata affondata
-            if (cell.getShip().isSunk()) {
-                // Scorro tutte le navi e controllo se ce ne sono ancora in piedi
-                List<Ship> ships = field.getShips();
-                for (Ship ship : ships) {
-                    if (!ship.isSunk()) {
-                        return Outcome.FINITO;
+            // Scorro tutte le navi e controllo se ce ne sono ancora in piedi
+            List<Ship> ships = field.getShips();
+            int count = ships.size();
+            boolean isThisSunk = false;
+            for (Ship ship : ships) {
+                if (ship.isSunk()) {
+                    if (ship.getCells().contains(cell)) {
+                        isThisSunk = true;
                     }
+                    count--;
                 }
+            }
+            if (count == 0) {
+                return Outcome.FINITO;
+            }
+            if (isThisSunk) {
                 return Outcome.AFFONDATO;
             }
             return Outcome.COLPITO;

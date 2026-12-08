@@ -1,13 +1,9 @@
 package com.gdar463.battleship.service;
 
-import com.gdar463.battleship.logging.Logger;
 import com.gdar463.battleship.model.Cell;
 
-import java.io.File;
-import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
 
 /**
  * Servizio dedicato alla lettura del campo di battaglia da file csv

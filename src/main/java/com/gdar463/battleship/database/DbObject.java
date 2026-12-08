@@ -1,9 +1,7 @@
 package com.gdar463.battleship.database;
 
-public abstract class DbObject<T> {
+public abstract class DbObject {
     protected String id;
-
-    abstract public T fromCsv(String file, String id);
 
     abstract public String toCsv();
 

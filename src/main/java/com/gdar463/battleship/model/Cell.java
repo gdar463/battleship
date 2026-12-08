@@ -6,11 +6,6 @@ package com.gdar463.battleship.model;
 public class Cell {
     int x, y;
     CellType type;
-    /**
-     * Riferimento alla nave di appartenza, null se non rappresenta una nave
-     * TODO: refactor per eliminare doppia reference
-     */
-    Ship ship;
 
     /**
      * Costruttore in base al carattere
@@ -20,7 +15,7 @@ public class Cell {
     public Cell(int x, int y, String c) {
         this.x = x;
         this.y = y;
-        this.type = CellType.fromLetter(c);
+        this.type = CellType.fromLetter(c.strip());
     }
 
     public Cell(int x, int y, CellType type) {
@@ -56,21 +51,12 @@ public class Cell {
         this.type = type;
     }
 
-    /**
-     * Ottiene la nave di appartenza, se esiste
-     *
-     * @return nave di appartenza
-     */
-    public Ship getShip() {
-        return ship;
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof Cell rhs && rhs.x == this.x && rhs.y == this.y;
     }
-
-    /**
-     * Setta la nave di appartenza, se esiste
-     *
-     * @param ship nave di appartenza
-     */
-    public void setShip(Ship ship) {
-        this.ship = ship;
+    @Override
+    public int hashCode() {
+        return x * 31 + y;
     }
 }

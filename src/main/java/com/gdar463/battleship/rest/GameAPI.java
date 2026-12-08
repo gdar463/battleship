@@ -4,6 +4,7 @@ import com.gdar463.battleship.database.BucketType;
 import com.gdar463.battleship.database.Database;
 import com.gdar463.battleship.model.*;
 import com.gdar463.battleship.service.CellSunker;
+import com.gdar463.battleship.util.AuthUtils;
 import jakarta.json.*;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -15,51 +16,13 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.*;
 
 import java.io.StringWriter;
-import java.util.List;
 import java.util.UUID;
+
+import static com.gdar463.battleship.util.ResponseUtils.makeError;
+import static com.gdar463.battleship.util.ResponseUtils.makeOk;
 
 @Path("/game")
 public class GameAPI {
-    /**
-     * Lista partite del giocatore.
-     *
-     * @param headers http headers, per token
-     * @return stato del nuovo gioco (id, stadio, turno) in formato JSON
-     */
-    @GET
-    @Produces(MediaType.APPLICATION_JSON)
-    public Response listGames(@Context HttpHeaders headers) {
-        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
-        User user = User.verifyJWT(jwt);
-        if (user == null) {
-            return Response.status(401).build();
-        }
-        List<Game> games = Database.INSTANCE.select(BucketType.GAME, (Game obj) -> {
-            if (obj instanceof Game game) {
-                return game.getPlayer1() == user || game.getPlayer2() == user;
-            }
-            return false;
-        });
-
-        JsonArrayBuilder out = Json.createArrayBuilder();
-        for (Game game : games) {
-            boolean isPlayer1 = game.getPlayer1() == user;
-            boolean isYourTurn = (isPlayer1 && game.getTurn() == GameTurn.PLAYER_1) ||
-                    (!isPlayer1 && game.getTurn() == GameTurn.PLAYER_2);
-            JsonObject currJson = Json.createObjectBuilder()
-                    .add("id", game.getId())
-                    .add("status", game.getStatus().name())
-                    .add("turn", isYourTurn ? "YOURS" : "THEIRS")
-                    .build();
-            out.add(currJson);
-        }
-        StringWriter jsonOut = new StringWriter();
-        JsonWriter writer = Json.createWriter(jsonOut);
-        writer.writeObject(out.build().asJsonObject());
-        writer.close();
-        return Response.ok().build();
-    }
-
     /**
      * Crea una nuova partita con un altro giocatore.
      *
@@ -71,14 +34,17 @@ public class GameAPI {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response createGame(@Context HttpHeaders headers, JsonObject body) {
-        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
-        User user = User.verifyJWT(jwt);
+        User user = AuthUtils.authenticate(headers);
         if (user == null) {
-            return Response.status(401).build();
+            return Response.status(401, makeError(RestError.UNAUTHORIZED)).build();
         }
-        User player2 = (User) Database.INSTANCE.get(BucketType.USER, body.getString("opponent"));
+        String opponent = body.getString("opponent");
+        if (!opponent.matches("^[a-zA-Z0-9]+$")) {
+            return Response.status(400, makeError(RestError.INVALID_OPPONENT)).build();
+        }
+        User player2 = (User) Database.INSTANCE.get(BucketType.USER, opponent);
         if (player2 == null) {
-            return Response.status(404).build();
+            return Response.status(404, makeError(RestError.OPPONENT_NOT_FOUND)).build();
         }
         int x = body.getInt("x");
         int y = body.getInt("y");
@@ -101,7 +67,7 @@ public class GameAPI {
         JsonWriter writer = Json.createWriter(jsonOut);
         writer.writeObject(gameState);
         writer.close();
-        return Response.ok(jsonOut).build();
+        return Response.ok(makeOk(jsonOut.toString())).build();
     }
 
     /**
@@ -115,17 +81,19 @@ public class GameAPI {
     @Path("/{id}")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getState(@Context HttpHeaders headers, @PathParam("id") String id) {
-        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
-        User user = User.verifyJWT(jwt);
+        User user = AuthUtils.authenticate(headers);
         if (user == null) {
-            return Response.status(401).build();
+            return Response.status(401, makeError(RestError.UNAUTHORIZED)).build();
+        }
+        if (!id.matches("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) {
+            return Response.status(400, makeError(RestError.INVALID_ID)).build();
         }
         Game game = (Game) Database.INSTANCE.get(BucketType.GAME, id);
         if (game == null) {
-            return Response.status(404).build();
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
-        if (game.getPlayer1() != user || game.getPlayer2() != user) {
-            return Response.status(404).build();
+        if (game.getPlayer1() != user && game.getPlayer2() != user) {
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
         boolean isPlayer1 = game.getPlayer1() == user;
         boolean isYourTurn = (isPlayer1 && game.getTurn() == GameTurn.PLAYER_1) ||
@@ -140,7 +108,7 @@ public class GameAPI {
         JsonWriter writer = Json.createWriter(out);
         writer.writeObject(gameState);
         writer.close();
-        return Response.ok(out.toString()).build();
+        return Response.ok(makeOk(out.toString())).build();
     }
 
     /**
@@ -156,35 +124,37 @@ public class GameAPI {
     @Path("/{id}/ships")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response placeShips(@Context HttpHeaders headers, @PathParam("id") String id, JsonObject body) {
-        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
-        User user = User.verifyJWT(jwt);
+        User user = AuthUtils.authenticate(headers);
         if (user == null) {
-            return Response.status(401).build();
+            return Response.status(401, makeError(RestError.UNAUTHORIZED)).build();
+        }
+        if (!id.matches("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) {
+            return Response.status(400, makeError(RestError.INVALID_ID)).build();
         }
         Game game = (Game) Database.INSTANCE.get(BucketType.GAME, id);
         if (game == null) {
-            return Response.status(404).build();
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
-        if (game.getPlayer1() != user || game.getPlayer2() != user) {
-            return Response.status(404).build();
+        if (game.getPlayer1() != user && game.getPlayer2() != user) {
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
         if (game.getStatus() != GameStatus.PREPARAZIONE) {
-            return Response.status(400).build();
+            return Response.status(400, makeError(RestError.GAME_ALREADY_STARTED)).build();
         }
         boolean isPlayer1 = game.getPlayer1() == user;
         boolean isYourTurn = (isPlayer1 && game.getTurn() == GameTurn.PLAYER_1) ||
                 (!isPlayer1 && game.getTurn() == GameTurn.PLAYER_2);
         if (!isYourTurn) {
-            return Response.status(400).build();
+            return Response.status(400, makeError(RestError.NOT_YOUR_TURN)).build();
         }
         if (isPlayer1) {
             if (!game.getField1().setShips(body.asJsonArray())) {
-                return Response.status(400).build();
+                return Response.status(400, makeError(RestError.INVALID_SHIPS)).build();
             }
             game.switchTurn();
         } else {
             if (!game.getField2().setShips(body.asJsonArray())) {
-                return Response.status(400).build();
+                return Response.status(400, makeError(RestError.INVALID_SHIPS)).build();
             }
             game.switchTurn();
             game.nextStep();
@@ -204,17 +174,19 @@ public class GameAPI {
     @Path("/{id}/ships")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getShips(@Context HttpHeaders headers, @PathParam("id") String id) {
-        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
-        User user = User.verifyJWT(jwt);
+        User user = AuthUtils.authenticate(headers);
         if (user == null) {
-            return Response.status(401).build();
+            return Response.status(401, makeError(RestError.UNAUTHORIZED)).build();
+        }
+        if (!id.matches("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) {
+            return Response.status(400, makeError(RestError.INVALID_ID)).build();
         }
         Game game = (Game) Database.INSTANCE.get(BucketType.GAME, id);
         if (game == null) {
-            return Response.status(404).build();
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
-        if (game.getPlayer1() != user || game.getPlayer2() != user) {
-            return Response.status(404).build();
+        if (game.getPlayer1() != user && game.getPlayer2() != user) {
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
         boolean isPlayer1 = game.getPlayer1() == user;
         StringWriter out = new StringWriter();
@@ -225,7 +197,7 @@ public class GameAPI {
             writer.writeObject(game.getField2().getShipsAsJson().asJsonObject());
         }
         writer.close();
-        return Response.ok().build();
+        return Response.ok(makeOk(out.toString())).build();
     }
 
     /**
@@ -239,17 +211,19 @@ public class GameAPI {
     @Path("/{id}/cells")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getCells(@Context HttpHeaders headers, @PathParam("id") String id) {
-        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
-        User user = User.verifyJWT(jwt);
+        User user = AuthUtils.authenticate(headers);
         if (user == null) {
-            return Response.status(401).build();
+            return Response.status(401, makeError(RestError.UNAUTHORIZED)).build();
+        }
+        if (!id.matches("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) {
+            return Response.status(400, makeError(RestError.INVALID_ID)).build();
         }
         Game game = (Game) Database.INSTANCE.get(BucketType.GAME, id);
         if (game == null) {
-            return Response.status(404).build();
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
-        if (game.getPlayer1() != user || game.getPlayer2() != user) {
-            return Response.status(404).build();
+        if (game.getPlayer1() != user && game.getPlayer2() != user) {
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
         boolean isPlayer1 = game.getPlayer1() == user;
         JsonArray field1 = game.getField1().getCellsAsJson(!isPlayer1);
@@ -262,7 +236,7 @@ public class GameAPI {
         JsonWriter writer = Json.createWriter(out);
         writer.write(jsonOut);
         writer.close();
-        return Response.ok(out).build();
+        return Response.ok(makeOk(out.toString())).build();
     }
 
     /**
@@ -279,23 +253,25 @@ public class GameAPI {
     @Path("/{id}/play")
     @Produces(MediaType.APPLICATION_JSON)
     public Response playMove(@Context HttpHeaders headers, @PathParam("id") String id, @QueryParam("cell") String cell) {
-        String jwt = headers.getHeaderString("Authorization").split(" ")[1];
-        User user = User.verifyJWT(jwt);
+        User user = AuthUtils.authenticate(headers);
         if (user == null) {
-            return Response.status(401).build();
+            return Response.status(401, makeError(RestError.UNAUTHORIZED)).build();
+        }
+        if (!id.matches("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) {
+            return Response.status(400, makeError(RestError.INVALID_ID)).build();
         }
         Game game = (Game) Database.INSTANCE.get(BucketType.GAME, id);
         if (game == null) {
-            return Response.status(404).build();
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
-        if (game.getPlayer1() != user || game.getPlayer2() != user) {
-            return Response.status(404).build();
+        if (game.getPlayer1() != user && game.getPlayer2() != user) {
+            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
         boolean isPlayer1 = game.getPlayer1() == user;
         boolean isYourTurn = (isPlayer1 && game.getTurn() == GameTurn.PLAYER_1) ||
                 (!isPlayer1 && game.getTurn() == GameTurn.PLAYER_2);
         if (!isYourTurn) {
-            return Response.status(400).build();
+            return Response.status(400, makeError(RestError.NOT_YOUR_TURN)).build();
         }
         int x = cell.charAt(0) - 'A';
         int y = Integer.parseInt(cell.substring(1)) - 1;
@@ -314,6 +290,7 @@ public class GameAPI {
                 case MANCATO -> result = "MISSED";
             }
         }
+        Database.INSTANCE.createOrUpdate(BucketType.GAME, game, id);
         JsonObject jsonOut = Json.createObjectBuilder()
                 .add("status", game.getStatus().name())
                 .add("turn", isYourTurn ? "YOURS" : "THEIRS")
@@ -323,6 +300,6 @@ public class GameAPI {
         JsonWriter writer = Json.createWriter(out);
         writer.write(jsonOut);
         writer.close();
-        return Response.ok().build();
+        return Response.ok(makeOk(out.toString())).build();
     }
 }

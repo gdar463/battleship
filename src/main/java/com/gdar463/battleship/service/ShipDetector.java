@@ -1,12 +1,13 @@
 package com.gdar463.battleship.service;
 
-import com.gdar463.battleship.logging.Logger;
 import com.gdar463.battleship.model.Cell;
 import com.gdar463.battleship.model.CellType;
 import com.gdar463.battleship.model.Ship;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Servizio dedicato a trovare le navi presenti in un campo di battaglia
@@ -19,7 +20,7 @@ public class ShipDetector {
      */
     public static List<Ship> getShips(List<Cell[]> field) {
         ArrayList<Ship> out = new ArrayList<>();
-        Logger.INSTANCE.debug("Trovando navi in campo...");
+        Set<Cell> taken = new HashSet<>();
 
         // Scorro ogni riga
         for (int i = 0; i < field.size(); i++) {
@@ -27,7 +28,7 @@ public class ShipDetector {
             // Scorro ogni colonna
             for (int j = 0; j < currentRow.length; j++) {
                 // Controllo se la cella appartiene già ad una nave, in caso continuo
-                if (currentRow[j].getShip() != null) {
+                if (taken.contains(currentRow[j])) {
                     continue;
                 }
                 // Controllo se la cella è una nave
@@ -58,14 +59,10 @@ public class ShipDetector {
 
                     Ship ship = new Ship(cells);
                     out.add(ship);
-                    // Per ogni cella setto la nave di appartenza
-                    for (Cell cell : cells) {
-                        cell.setShip(ship);
-                    }
+                    taken.addAll(cells);
                 }
             }
         }
-        Logger.INSTANCE.debug("Trovato " + out.size() + " navi");
         return out;
     }
 
