@@ -1,7 +1,5 @@
 package com.gdar463.battleship.database;
 
-import java.io.BufferedWriter;
-import java.io.FileWriter;
 import java.nio.file.*;
 import java.util.*;
 
@@ -23,7 +21,8 @@ public class Database {
         Path file = getCsvPath(bucket, id);
         if (!Files.exists(file)) {
             return null;
-        };
+        }
+        ;
         String contents;
         Object obj;
         try {

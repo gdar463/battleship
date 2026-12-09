@@ -93,7 +93,7 @@ public class GameAPI {
             return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
         }
         if (game.getPlayer1() != user && game.getPlayer2() != user) {
-            return Response.status(404, makeError(RestError.GAME_NOT_FOUND)).build();
+            return Response.status(404, makeError(RestError.GAME_NOT_YOURS)).build();
         }
         boolean isPlayer1 = game.getPlayer1() == user;
         boolean isYourTurn = (isPlayer1 && game.getTurn() == GameTurn.PLAYER_1) ||
