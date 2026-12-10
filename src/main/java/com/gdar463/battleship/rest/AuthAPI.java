@@ -29,14 +29,13 @@ public class AuthAPI {
     public Response login(JsonObject body) {
         User user = (User) Database.INSTANCE.get(BucketType.USER, body.getString("username"));
         if (user == null) {
-            return Response.status(400, makeError(RestError.INVALID_CREDS)).build();
+            return makeError(400, RestError.INVALID_CREDS);
         }
         if (!user.verifyPassword(body.getString("password"))) {
-            return Response.status(401, makeError(RestError.WRONG_PASSWORD)).build();
+            return makeError(401, RestError.WRONG_PASSWORD);
         }
         String jwt = user.createJWT();
-        return Response.ok(makeOk("{\"accessToken\":\"" + jwt + "\"}"))
-                .build();
+        return makeOk("{\"accessToken\":\"" + jwt + "\"}");
     }
 
     /**
@@ -53,19 +52,18 @@ public class AuthAPI {
         String username = body.getString("username");
         String password = body.getString("password");
         if (username == null || password == null) {
-            return Response.status(400, makeError(RestError.INVALID_CREDS)).build();
+            return makeError(400, RestError.INVALID_CREDS);
         }
         if (!username.matches("^[a-zA-Z0-9]+$")) {
-            return Response.status(400, makeError(RestError.INVALID_CREDS)).build();
+            return makeError(400, RestError.INVALID_CREDS);
         }
         if (Database.INSTANCE.get(BucketType.USER, username) != null) {
-            return Response.status(400, makeError(RestError.USER_ALREADY_EXISTS)).build();
+            return makeError(400, RestError.USER_ALREADY_EXISTS);
         }
         User user = new User(username, password);
         Database.INSTANCE.createOrUpdate(BucketType.USER, user, username);
         String jwt = user.createJWT();
-        return Response.ok(makeOk("{\"accessToken\":\"" + jwt + "\"}"))
-                .build();
+        return makeOk("{\"accessToken\":\"" + jwt + "\"}");
     }
 
     @POST
@@ -74,11 +72,10 @@ public class AuthAPI {
     public Response refresh(@Context HttpHeaders headers) {
         User user = AuthUtils.authenticate(headers);
         if (user == null) {
-            return Response.status(401, makeError(RestError.UNAUTHORIZED)).build();
+            return makeError(401, RestError.UNAUTHORIZED);
         }
         String jwt = user.createJWT();
-        return Response.ok(makeOk("{\"accessToken\":\"" + jwt + "\"}"))
-                .build();
+        return makeOk("{\"accessToken\":\"" + jwt + "\"}");
     }
 
     /**
@@ -93,15 +90,18 @@ public class AuthAPI {
     public Response changePassword(@Context HttpHeaders headers, JsonObject body) {
         User user = AuthUtils.authenticate(headers);
         if (user == null) {
-            return Response.status(401, makeError(RestError.UNAUTHORIZED)).build();
+            return makeError(401, RestError.UNAUTHORIZED);
+        }
+        if (body == null) {
+            return makeError(400, RestError.INVALID_CREDS);
         }
         String old_password = body.getString("old_password");
         String new_password = body.getString("new_password");
         if (old_password == null || new_password == null) {
-            return Response.status(400, makeError(RestError.INVALID_PASSWORD)).build();
+            return makeError(400, RestError.INVALID_PASSWORD);
         }
         if (!user.verifyPassword(old_password)) {
-            return Response.status(401, makeError(RestError.WRONG_PASSWORD)).build();
+            return makeError(401, RestError.WRONG_PASSWORD);
         }
         user.setPassword(new_password);
         return Response.noContent().build();

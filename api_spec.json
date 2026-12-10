@@ -33,7 +33,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"dario\",\n  \"password\": \"1234\"\n}",
+              "raw": "{\n  \"username\": \"simone\",\n  \"password\": \"1234\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -82,7 +82,14 @@
             "method": "POST",
             "header": [],
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
             },
             "description": "",
             "url": {
@@ -157,7 +164,7 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": "e7885a9c-492a-4f8c-a227-436a26ba0c4a"
+                  "value": "f8c7cfce-a243-42f4-849e-b101d61b5c5e"
                 }
               ]
             }
@@ -185,9 +192,18 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": ""
+                  "value": "f8c7cfce-a243-42f4-849e-b101d61b5c5e"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"cell\": \"A2\",\n    \"length\": 3,\n    \"direction\": \"DOWN\"\n  },\n  {\n    \"cell\": \"B4\",\n    \"length\": 1,\n    \"direction\": \"DOWN\"\n  },\n  {\n    \"cell\": \"E6\",\n    \"length\": 4,\n    \"direction\": \"RIGHT\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
@@ -213,7 +229,7 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": ""
+                  "value": "f8c7cfce-a243-42f4-849e-b101d61b5c5e"
                 }
               ]
             }
@@ -241,7 +257,7 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": ""
+                  "value": "f8c7cfce-a243-42f4-849e-b101d61b5c5e"
                 }
               ]
             }
@@ -254,7 +270,7 @@
             "header": [],
             "description": "",
             "url": {
-              "raw": "{{baseUrl}}/api/game/:id/play?cell=",
+              "raw": "{{baseUrl}}/api/game/:id/play?cell=B3",
               "protocol": "",
               "host": [
                 "{{baseUrl}}"
@@ -263,18 +279,18 @@
                 "api",
                 "game",
                 ":id",
-                "play?cell="
+                "play?cell=B3"
               ],
               "query": [
                 {
                   "key": "cell",
-                  "value": ""
+                  "value": "B3"
                 }
               ],
               "variable": [
                 {
                   "key": "id",
-                  "value": ""
+                  "value": "f8c7cfce-a243-42f4-849e-b101d61b5c5e"
                 }
               ]
             }
@@ -293,6 +309,11 @@
       "key": "token",
       "value": "",
       "type": "default"
+    },
+    {
+      "key": "2ndtoken",
+      "value": "",
+      "type": "default"
     }
   ],
   "auth": {
@@ -300,7 +321,7 @@
     "bearer": [
       {
         "key": "token",
-        "value": "{{token}}",
+        "value": "{{2ndtoken}}",
         "type": "string"
       }
     ]

@@ -1,7 +1,5 @@
 package com.gdar463.battleship.model;
 
-import com.gdar463.battleship.database.BucketType;
-import com.gdar463.battleship.database.Database;
 import com.gdar463.battleship.database.DbObject;
 import com.gdar463.battleship.service.CsvReader;
 import com.gdar463.battleship.service.ShipDetector;
@@ -13,7 +11,7 @@ import java.util.List;
  */
 public class Game extends DbObject {
     Field field1, field2;
-    User player1, player2;
+    String player1, player2;
     GameTurn turn = GameTurn.PLAYER_1;
     GameStatus status = GameStatus.PREPARAZIONE;
 
@@ -26,8 +24,8 @@ public class Game extends DbObject {
         String[] lines = file.split("\n");
         String[] parts = lines[0].split(",");
 
-        out.player1 = (User) Database.INSTANCE.get(BucketType.USER, parts[0].strip());
-        out.player2 = (User) Database.INSTANCE.get(BucketType.USER, parts[1].strip());
+        out.player1 = parts[0].strip();
+        out.player2 = parts[1].strip();
         out.turn = GameTurn.valueOf(parts[6].strip());
         out.status = GameStatus.valueOf(parts[7].strip());
 
@@ -48,9 +46,9 @@ public class Game extends DbObject {
     @Override
     public String toCsv() {
         StringBuilder out = new StringBuilder();
-        out.append(this.player1.getId());
+        out.append(this.player1);
         out.append(",");
-        out.append(this.player2.getId());
+        out.append(this.player2);
         out.append(",");
         out.append(this.field1.getX());
         out.append(",");
@@ -94,11 +92,11 @@ public class Game extends DbObject {
         this.turn = turn;
     }
 
-    public void setPlayer2(User player2) {
+    public void setPlayer2(String player2) {
         this.player2 = player2;
     }
 
-    public void setPlayer1(User player1) {
+    public void setPlayer1(String player1) {
         this.player1 = player1;
     }
 
@@ -118,11 +116,11 @@ public class Game extends DbObject {
         return field2;
     }
 
-    public User getPlayer1() {
+    public String getPlayer1() {
         return player1;
     }
 
-    public User getPlayer2() {
+    public String getPlayer2() {
         return player2;
     }
 

@@ -10,7 +10,6 @@ public enum RestError {
     OPPONENT_NOT_FOUND("opponent_not_found", "Avversario non trovato"),
     INVALID_ID("invalid_id", "Id invalido"),
     GAME_NOT_FOUND("game_not_found", "Gioco non trovato"),
-    GAME_NOT_YOURS("game_not_yours", "Gioco non tuo"),
     GAME_ALREADY_STARTED("game_already_started", "Gioco gia' iniziato"),
     NOT_YOUR_TURN("not_your_turn", "Non e' il tuo turno"),
     INVALID_SHIPS("invalid_ships", "Navi invalide");

@@ -49,19 +49,16 @@ public class Field {
     public JsonArray getCellsAsJson(boolean hide) {
         JsonArrayBuilder out = Json.createArrayBuilder();
         for (Cell[] row : this.cells) {
-            JsonArrayBuilder jsonRow = Json.createArrayBuilder();
+            StringBuilder csvRow = new StringBuilder();
             for (Cell cell : row) {
                 CellType type = cell.type;
                 if (hide && type == CellType.NAVE) {
                     type = CellType.ACQUA;
                 }
-                JsonObject currJson = Json.createObjectBuilder()
-                        .add("coords", (cell.x + 'A') + Integer.toString(cell.y + 1))
-                        .add("type", type.name())
-                        .build();
-                jsonRow.add(currJson);
+                csvRow.append(type.getLetter()).append(",");
             }
-            out.add(jsonRow);
+            csvRow.deleteCharAt(csvRow.length() - 1);
+            out.add(csvRow.toString());
         }
         return out.build();
     }
@@ -81,7 +78,7 @@ public class Field {
             List<Cell> currCells = ship.getCells();
             boolean isDown = currCells.size() == 1 || currCells.getFirst().y != currCells.get(1).y;
             JsonObject currJson = Json.createObjectBuilder()
-                    .add("cell", (currCells.getFirst().x + 'A') + Integer.toString(currCells.getFirst().y + 1))
+                    .add("cell", (char) (currCells.getFirst().x + 'A') + Integer.toString(currCells.getFirst().y + 1))
                     .add("length", currCells.size())
                     .add("direction", isDown ? "DOWN" : "RIGHT")
                     .build();
@@ -102,27 +99,32 @@ public class Field {
         this.ships = new ArrayList<>(ships.size());
         for (int i = 0; i < ships.size(); i++) {
             JsonObject ship = ships.getJsonObject(i);
-            if (!ship.containsKey("cell") || !ship.containsKey("length") || !ship.containsKey("direction")) {
+            if (!ship.containsKey("cell") || !ship.containsKey("length")) {
                 return false;
             }
             String cellStr = ship.getString("cell");
-            String lengthStr = ship.getString("length");
+            int length = ship.getInt("length");
+            if (length > 1 && !ship.containsKey("direction")) {
+                return false;
+            }
             String directionStr = ship.getString("direction");
-            int length = Integer.parseInt(lengthStr);
             boolean down = directionStr.equals("DOWN");
             ArrayList<Cell> currCells = new ArrayList<>(length);
-            int curX = (cellStr.charAt(0) - 'A') * y;
-            int curY = Integer.parseInt(cellStr.substring(1));
+            int curX = Integer.parseInt(cellStr.substring(1)) - 1;
+            int curY = (cellStr.charAt(0) - 'A');
             for (int j = 0; j < length; j++) {
                 Cell cell = cells.get(curX)[curY];
+                if (cell.getType() == CellType.NAVE) {
+                    return false;
+                }
                 if (down) {
-                    curY++;
-                    if (curY >= y) {
+                    curX++;
+                    if (curX >= x) {
                         return false;
                     }
                 } else {
-                    curX++;
-                    if (curX >= x) {
+                    curY++;
+                    if (curY >= y) {
                         return false;
                     }
                 }
