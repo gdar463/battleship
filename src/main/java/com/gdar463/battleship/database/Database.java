@@ -1,9 +1,14 @@
 package com.gdar463.battleship.database;
 
 import java.nio.file.*;
-import java.util.*;
 
+/**
+ * Rappresenta un pseudo-database, composto da file csv
+ */
 public class Database {
+    /**
+     * Singleton per garantire sempre l'accessibilità alla classe
+     */
     public static Database INSTANCE = new Database();
     private final Path db;
 
@@ -17,12 +22,12 @@ public class Database {
         }
     }
 
+
     public Object get(BucketType bucket, String id) {
         Path file = getCsvPath(bucket, id);
         if (!Files.exists(file)) {
             return null;
         }
-        ;
         String contents;
         Object obj;
         try {
@@ -47,6 +52,6 @@ public class Database {
     }
 
     private Path getCsvPath(BucketType bucket, String id) {
-        return db.resolve(bucket.getPath() + "." + id + ".csv");
+        return db.resolve(bucket.getPrefix() + "." + id + ".csv");
     }
 }

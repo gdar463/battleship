@@ -18,6 +18,13 @@ public class Game extends DbObject {
     public Game() {
     }
 
+    /**
+     * Crea una nuova partita dal formato csv
+     * @param file contenuto del file csv
+     * @param id   l'id della nuova partita
+     * @return la nuova partita
+     */
+    @SuppressWarnings("unused")
     public static Game fromCsv(String file, String id) {
         Game out = new Game();
         out.id = id;

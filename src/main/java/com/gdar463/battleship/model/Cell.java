@@ -18,6 +18,10 @@ public class Cell {
         this.type = CellType.fromLetter(c.strip());
     }
 
+    /**
+     * Costruttore in base al tipo di cella
+     * @param type tipo di cella
+     */
     public Cell(int x, int y, CellType type) {
         this.x = x;
         this.y = y;

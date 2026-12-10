@@ -24,19 +24,31 @@ import java.util.Objects;
 /**
  * Rappresenta l'utente e giocatore
  */
+@SuppressWarnings("unused")
 public class User extends DbObject {
-    private static final Algorithm JWT_ALGO = Algorithm.HMAC256("supersecretkey"); // TODO: leggere da file locale
+    private static final Algorithm JWT_ALGO = Algorithm.HMAC256("supersecretkey");
     private static final String JWT_ISSUER = "com.gdar463.battleship";
     String username;
     String password;
 
     public User() {
     }
+    /**
+     * Costruisce un utente da username e password
+     * @param username username
+     * @param password password da hashare
+     */
     public User(String username, String password) {
         this.username = username;
         this.password = BCrypt.hashpw(password, BCrypt.gensalt(10));
     }
 
+    /**
+     * Crea un nuovo utente dal formato csv
+     * @param file contenuto del file csv
+     * @param id   l'id del nuovo utente
+     * @return il nuovo utente
+     */
     public static User fromCsv(String file, String id) {
         User out = new User();
         out.id = id;
@@ -51,6 +63,11 @@ public class User extends DbObject {
         return username + "," + password;
     }
 
+    /**
+     * Crea un nuovo JWT, contenente lo username, con scadenza tra 4 ore
+     *
+     * @return il nuovo JWT
+     */
     public String createJWT() {
         JsonObject payload = Json.createObjectBuilder()
                 .add("username", this.username)
@@ -66,7 +83,14 @@ public class User extends DbObject {
                 .sign(JWT_ALGO);
     }
 
-    public static User verifyJWT(String jwt) throws JWTVerificationException {
+    /**
+     * Ottiene l'istanza dell'utente del corrispondente JWT
+     *
+     * @param jwt jwt
+     * @return l'utente collegato al JWT
+     * @throws JWTVerificationException se il JWT è scaduto
+     */
+    public static User fromJWT(String jwt) throws JWTVerificationException {
         JWTVerifier verifier = JWT.require(JWT_ALGO)
                 .withIssuer(JWT_ISSUER)
                 .build();
@@ -80,6 +104,13 @@ public class User extends DbObject {
         return (User) Database.INSTANCE.get(BucketType.USER, username);
     }
 
+    /**
+     * Controlla se la password combacia
+     *
+     * @param password password
+     * @return true se le password combaciano
+     */
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean verifyPassword(String password) {
         return BCrypt.checkpw(password, this.password);
     }
@@ -96,6 +127,11 @@ public class User extends DbObject {
         return password;
     }
 
+    /**
+     * Setta la password
+     *
+     * @param password password da hashare
+     */
     public void setPassword(String password) {
         this.password = BCrypt.hashpw(password, BCrypt.gensalt(10));
     }

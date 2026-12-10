@@ -14,10 +14,14 @@ import jakarta.ws.rs.core.*;
 import static com.gdar463.battleship.util.ResponseUtils.makeError;
 import static com.gdar463.battleship.util.ResponseUtils.makeOk;
 
+/**
+ * Contiene i servizi REST per l'autenticazione
+ */
+@SuppressWarnings("unused")
 @Path("/auth")
 public class AuthAPI {
     /**
-     * Permette il login attraverso username e password, inviando nel header Set-Cookie: "Authentication: Bearer {JWT}".
+     * Permette il login attraverso username e password.
      *
      * @param body contiene "username" e "password" come stringhe in formato JSON
      * @return JSON con "accessToken" che rappresenta JWT firmato dal server con payload lo username
@@ -66,6 +70,11 @@ public class AuthAPI {
         return makeOk("{\"accessToken\":\"" + jwt + "\"}");
     }
 
+    /**
+     * Permette il rinnovo del JWT.
+     * @param headers http headers, per token
+     * @return JSON con "accessToken" che rappresenta JWT firmato dal server con payload lo username
+     */
     @POST
     @Path("/refresh")
     @Produces(MediaType.APPLICATION_JSON)
@@ -79,7 +88,7 @@ public class AuthAPI {
     }
 
     /**
-     * Permette il cambio della password
+     * Permette il cambio della password.
      *
      * @param headers http headers, per token
      * @param body    contiene "old_password" e "new_password"

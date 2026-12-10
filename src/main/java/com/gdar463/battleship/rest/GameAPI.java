@@ -22,6 +22,10 @@ import java.util.UUID;
 import static com.gdar463.battleship.util.ResponseUtils.makeError;
 import static com.gdar463.battleship.util.ResponseUtils.makeOk;
 
+/**
+ * Contiene i servizi REST per le partite
+ */
+@SuppressWarnings("unused")
 @Path("/game")
 public class GameAPI {
     /**

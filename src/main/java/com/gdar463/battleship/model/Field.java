@@ -4,6 +4,7 @@ import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonArrayBuilder;
 import jakarta.json.JsonObject;
+import jakarta.json.JsonObjectBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,9 @@ public class Field {
     List<Cell[]> cells;
     List<Ship> ships;
 
+    /**
+     * Costruisce un nuovo campo, costituito da celle di tipo ACQUA
+     */
     public Field(int x, int y) {
         this.x = x;
         this.y = y;
@@ -29,10 +33,18 @@ public class Field {
         }
     }
 
+    /**
+     * Ottiene la coordinata x della cella
+     * @return coordinata x
+     */
     public int getX() {
         return x;
     }
 
+    /**
+     * Ottiene la coordinata y della cella
+     * @return coordinata y
+     */
     public int getY() {
         return y;
     }
@@ -46,6 +58,12 @@ public class Field {
         return cells;
     }
 
+    /**
+     * Ottiene le celle in un array json
+     *
+     * @param hide se true "nasconde" le celle di tipo NAVE trasformandole in tipo ACQUA
+     * @return array json contenente le righe in formato csv
+     */
     public JsonArray getCellsAsJson(boolean hide) {
         JsonArrayBuilder out = Json.createArrayBuilder();
         for (Cell[] row : this.cells) {
@@ -72,31 +90,52 @@ public class Field {
         return ships;
     }
 
+    /**
+     * Ottiene le navi in un array json
+     *
+     * @return array json contenente le navi (costituite da "cell", "length" e, se length>1, "direction")
+     */
     public JsonArray getShipsAsJson() {
         JsonArrayBuilder ships = Json.createArrayBuilder();
         for (Ship ship : this.ships) {
             List<Cell> currCells = ship.getCells();
             boolean isDown = currCells.size() == 1 || currCells.getFirst().y != currCells.get(1).y;
-            JsonObject currJson = Json.createObjectBuilder()
+            JsonObjectBuilder currJson = Json.createObjectBuilder()
                     .add("cell", (char) (currCells.getFirst().x + 'A') + Integer.toString(currCells.getFirst().y + 1))
-                    .add("length", currCells.size())
-                    .add("direction", isDown ? "DOWN" : "RIGHT")
-                    .build();
-            ships.add(currJson);
+                    .add("length", currCells.size());
+            currJson.add("direction", isDown ? "DOWN" : "RIGHT");
+            ships.add(currJson.build());
         }
         return ships.build();
     }
 
+    /**
+     * Setta le celle
+     *
+     * @param cells lista di celle
+     */
     public void setCells(List<Cell[]> cells) {
         this.cells = cells;
     }
 
+    /**
+     * Setta le navi da una lista
+     *
+     * @param ships lista di navi
+     */
     public void setShips(List<Ship> ships) {
         this.ships = ships;
     }
 
+    /**
+     * Sette le navi da un array json
+     *
+     * @param ships array json contenente le navi (costituite da "cell", "length" e, se length>1, "direction")
+     * @return true se l'array json era valido, se no falso
+     */
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean setShips(JsonArray ships) {
-        this.ships = new ArrayList<>(ships.size());
+        ArrayList<Ship> out = new ArrayList<>(ships.size());
         for (int i = 0; i < ships.size(); i++) {
             JsonObject ship = ships.getJsonObject(i);
             if (!ship.containsKey("cell") || !ship.containsKey("length")) {
@@ -133,6 +172,7 @@ public class Field {
             }
             this.ships.add(new Ship(currCells));
         }
+        this.ships = out;
         return true;
     }
 }

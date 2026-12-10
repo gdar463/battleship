@@ -1,5 +1,8 @@
 package com.gdar463.battleship.rest;
 
+/**
+ * Rappresenta gli errore che l'API può ritornare
+ */
 public enum RestError {
     UNAUTHORIZED("unathorized", "Non autorizzato"),
     INVALID_CREDS("invalid_creds", "Username o password invalidi"),
